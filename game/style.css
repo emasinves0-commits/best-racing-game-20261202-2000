@@ -1,0 +1,47 @@
+/* TIDELOCK GP page shell: dark pit-wall backdrop, centred canvas, touch pad. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  background: radial-gradient(1200px 700px at 50% 30%, #1d2b3a 0%, #0b121c 60%, #060a11 100%);
+  color: #dfe9f5;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#stage { position: relative; padding: 18px 0 8px; }
+#game {
+  display: block;
+  width: min(96vw, 1280px);
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(140, 180, 220, 0.25);
+  background: #0e1622;
+}
+#hint {
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #8fb0d0;
+  margin: 10px 0 4px;
+}
+#touchpad { display: none; }
+@media (pointer: coarse) {
+  #touchpad {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  #touchpad button {
+    font: 600 14px "Segoe UI", system-ui, sans-serif;
+    color: #eaf3ff;
+    background: #1c2f47;
+    border: 1px solid #3d5a7d;
+    border-radius: 8px;
+    padding: 12px 16px;
+    touch-action: none;
+  }
+  #touchpad button:active { background: #2c4a6e; }
+}
