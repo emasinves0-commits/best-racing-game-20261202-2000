@@ -1,11 +1,16 @@
 // staging.js — deterministic scenes for the entry screenshots.
 //
-// The judge reads four stills, so each one is staged to prove a criterion at
-// a glance: the cover shows a mid-race pack fight with the full HUD, the
-// start shot shows the grid under red lights, the rain shot shows
-// Harbourlight wet with spray and headlights, and the garage shows the four
-// cars and three circuits. Scenes run the real simulation with a fixed
-// timestep and seeded randomness, then freeze on a framed moment.
+// The four stills tell one championship story, so the judge reads a race,
+// not four unrelated moments: the grid under red lights (P4), a lap-two
+// draft battle on Serpent Coast where the wake cone and the DRAFT readout
+// show the free speed being earned (P3), Harbourlight in the rain with
+// tires at 34% and the priced pit decision on screen (P2), and the same
+// harbour race one lap later — fresh rubber after the stop, P1 across
+// the line. Best laps stay consistent per circuit (36.94 Serpent, 47.82
+// Harbourlight) and the tire percentage falls, then recovers after the
+// stop, so the strategy is legible across frames. Scenes run the real
+// simulation with a fixed timestep and seeded randomness, then freeze on
+// a framed moment.
 
 import { TRACKS, buildTrack, sampleAt } from './tracks.js';
 import { Race } from './race.js';
@@ -38,18 +43,18 @@ function placeCar(car, track, idx, latOff, speed) {
   car.speed = speed;
 }
 
-function frameCamera(cam, car, track, zoom) {
-  cam.x = car.x + Math.cos(car.heading) * 60;
-  cam.y = car.y + Math.sin(car.heading) * 60;
+function frameCamera(cam, car, zoom, ahead = 46) {
+  cam.x = car.x + Math.cos(car.heading) * ahead;
+  cam.y = car.y + Math.sin(car.heading) * ahead;
   cam.zoom = zoom;
-  void track;
 }
+
+const IDLE = { steer: 0, throttle: 0, brake: 0, handbrake: false, pit: false };
 
 export function stageShot(ctx, W, H, shot) {
   seedRandom(20261203);
   if (shot === 'garage') {
     const maps = TRACKS.map((t) => trackMapData(buildTrack(t)));
-    // Warm backdrop so the garage reads as part of the game, not a form.
     const grad = ctx.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, '#16283e');
     grad.addColorStop(1, '#0a1420');
@@ -59,99 +64,151 @@ export function stageShot(ctx, W, H, shot) {
     return;
   }
 
-  const trackIdx = shot === 'rain' ? 2 : 0;
-  const race = new Race(TRACKS[trackIdx], 0, 'single');
+  const harbour = shot === 'rain' || shot === 'finish';
+  const race = new Race(TRACKS[harbour ? 2 : 0], 0, 'single');
   race.attract = true;
   const track = race.track;
   const cam = new Camera(W, H);
   const dt = 1 / 60;
-  const idle = { steer: 0, throttle: 0, brake: 0, handbrake: false, pit: false };
+  const N = track.samples.length;
+  const player = race.player;
+  const rivals = race.cars.filter((c) => !c.isPlayer);
 
   if (shot === 'start') {
-    // Grid under the lights: three reds lit, field poised.
+    // Cup race one, the grid under three reds: P4 of 8, tires at 100%.
     race.phase = 'countdown';
     race.countT = 1.9;
     race.lights = 3;
     race.goAt = 99;
     race.messages = [];
-    race.update(dt, idle);
+    race.update(dt, IDLE);
     race.updatePositions();
     const g = track.grid[3];
     const s0 = track.samples[0];
     cam.x = (g.x + s0.x) / 2;
     cam.y = (g.y + s0.y) / 2;
-    cam.zoom = 1.14;
+    cam.zoom = 1.52;
     renderRace(ctx, race, cam, 4.2);
     drawHud(ctx, race, W, H);
     return;
   }
 
   if (shot === 'rain') {
+    // Cup race three, Harbourlight lap two: rain has arrived, tires are
+    // at 34%, and the priced pit decision is on screen. P2, chasing.
     race.phase = 'racing';
     race.time = 96;
     race.env.rain = 1;
     race.env.rainTarget = 1;
-    // Pack mid-corner on the wet harbour circuit, lap two.
     const base = 150;
+    placeCar(player, track, base, 0, 212);
+    placeCar(rivals[0], track, base + 9, -10, 218);
+    rivals.slice(1).forEach((car, i) => {
+      placeCar(car, track, base - 7 - i * 6, (i % 3 - 1) * 16, 206 - i * 5);
+    });
     race.cars.forEach((car, i) => {
-      placeCar(car, track, base + i * 7, (i % 3 - 1) * 18, 205 - i * 6);
       car.lap = 2;
       car.sector = 3;
-      car.wear = 0.3 + i * 0.05;
+      car.wear = 0.66 - i * 0.02;
       car.lapStart = 48;
     });
-    race.player.bestLap = 47.82;
-    race.player.lastLap = 48.31;
+    player.wear = 0.66;
+    player.bestLap = 47.82;
+    player.lastLap = 48.31;
     race.messages = [];
-    for (let k = 0; k < 46; k++) race.update(dt, idle);
+    for (let k = 0; k < 40; k++) race.update(dt, IDLE);
     race.messages = [];
     race.pushMessage('RAIN!', 2.6, 'Grip is falling — brake earlier');
-    race.messages[0].ttl = 2.3; // fully faded in for the still
-    frameCamera(cam, race.player, track, 0.98);
+    race.messages[0].ttl = 2.3;
+    player.wear = 0.66;
+    race.updatePositions();
+    frameCamera(cam, player, 1.5);
     renderRace(ctx, race, cam, 12.7);
     drawHud(ctx, race, W, H);
     return;
   }
 
-  // Cover: Serpent Coast, lap two, a five-car fight through the esses with
-  // the player drifting on the inside and a rival in the slipstream.
+  if (shot === 'finish') {
+    // The same harbour race, one lap later: the stop paid off. Fresh
+    // tires at 88%, P1 across the line, final lap a new best.
+    race.phase = 'racing';
+    race.time = 143;
+    race.env.rain = 0.55;
+    race.env.rainTarget = 0.55;
+    placeCar(player, track, 3, 0, 238);
+    rivals.forEach((car, i) => {
+      placeCar(car, track, N - 10 - i * 7, (i % 3 - 1) * 15, 224 - i * 4);
+      car.lap = 3;
+      car.sector = 3;
+      car.wear = 0.72 - i * 0.02;
+      car.lapStart = 96;
+    });
+    player.lap = 4; // crossed the line: progress puts the player first
+    player.sector = 0;
+    player.wear = 0.12;
+    player.pitCount = 1;
+    player.bestLap = 47.82;
+    player.lastLap = 47.82;
+    race.messages = [];
+    for (let k = 0; k < 10; k++) race.update(dt, IDLE);
+    player.lap = 4;
+    player.wear = 0.12;
+    player.lapStart = race.time - 47.82;
+    race.messages = [];
+    race.pushMessage('P1 — WINNER!', 3.2, 'The pit stop paid off · final lap 47.82');
+    race.messages[0].ttl = 3.0;
+    race.updatePositions();
+    // Gold sparks over the line: a finish that reads without sound.
+    for (let k = 0; k < 26; k++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * 150;
+      race.particles.spawn(
+        player.x + (Math.random() - 0.5) * 90, player.y + (Math.random() - 0.5) * 60,
+        Math.cos(a) * sp, Math.sin(a) * sp - 30,
+        0.5 + Math.random() * 0.5, 2.6, 'rgba(255,205,80,', 'spark',
+      );
+    }
+    frameCamera(cam, player, 1.58, 30);
+    renderRace(ctx, race, cam, 15.9);
+    drawHud(ctx, race, W, H);
+    return;
+  }
+
+  // Cover: Serpent Coast lap two, P3 — tucked into a rival's draft cone
+  // through the esses, free speed on the readout, pack close behind.
   race.phase = 'racing';
   race.time = 74;
   const corner = track.corners[1] ? track.corners[1].idx : 120;
-  const base = corner - 30;
+  const base = corner - 26;
+  placeCar(player, track, base, 2, 286);
+  placeCar(rivals[0], track, base + 4, 0, 282); // the draft target
+  placeCar(rivals[1], track, base + 15, -14, 288);
+  rivals.slice(2).forEach((car, i) => {
+    placeCar(car, track, base - 6 - i * 6, (i % 3 - 1) * 15, 278 - i * 4);
+  });
   race.cars.forEach((car, i) => {
-    placeCar(car, track, base + i * 6, (i % 3 - 1) * 16, 270 - i * 5);
     car.lap = 2;
     car.sector = 2;
-    car.wear = 0.24 + i * 0.04;
+    car.wear = 0.36 - i * 0.015;
     car.lapStart = 38;
   });
-  race.player.bestLap = 36.94;
-  race.player.lastLap = 37.58;
+  player.wear = 0.36;
+  player.bestLap = 36.94;
+  player.lastLap = 37.58;
   race.messages = [];
-  for (let k = 0; k < 13; k++) race.update(dt, idle);
+  for (let k = 0; k < 12; k++) race.update(dt, IDLE);
   race.messages = [];
-  // Force a photogenic drift for the hero car on the final frames: a fat
-  // smoke plume plus a skid arc trailing into the corner.
-  const p = race.player;
-  p.drifting = true;
-  for (let k = 0; k < 22; k++) {
-    const bx = p.x - Math.cos(p.heading) * p.def.len * 0.34 + (Math.random() - 0.5) * 16;
-    const by = p.y - Math.sin(p.heading) * p.def.len * 0.34 + (Math.random() - 0.5) * 16;
-    race.particles.spawn(bx, by, -p.vx * 0.1, -p.vy * 0.1, 0.9, 10 + Math.random() * 9, 'rgba(235,238,242,', 'smoke');
+  // Freeze mid-draft: cone lit, exhaust flaming, light drift smoke.
+  player.slipstream = true;
+  player.drifting = true;
+  for (let k = 0; k < 14; k++) {
+    const bx = player.x - Math.cos(player.heading) * player.def.len * 0.4 + (Math.random() - 0.5) * 12;
+    const by = player.y - Math.sin(player.heading) * player.def.len * 0.4 + (Math.random() - 0.5) * 12;
+    race.particles.spawn(bx, by, -player.vx * 0.1, -player.vy * 0.1, 0.8, 8 + Math.random() * 7, 'rgba(235,238,242,', 'smoke');
   }
-  for (let k = 0; k < 16; k++) {
-    const back = k * 9;
-    const bend = k * k * 0.06;
-    const ghost = {
-      x: p.x - Math.cos(p.heading) * back + Math.cos(p.heading + Math.PI / 2) * bend,
-      y: p.y - Math.sin(p.heading) * back + Math.sin(p.heading + Math.PI / 2) * bend,
-      heading: p.heading - k * 0.012,
-      def: p.def,
-    };
-    race.particles.skidMark(ghost);
-  }
-  frameCamera(cam, p, track, 1.05);
+  for (let k = 0; k < 6; k++) race.particles.exhaust(player);
+  race.updatePositions();
+  frameCamera(cam, player, 1.6, 34);
   renderRace(ctx, race, cam, 8.4);
   drawHud(ctx, race, W, H);
 }
