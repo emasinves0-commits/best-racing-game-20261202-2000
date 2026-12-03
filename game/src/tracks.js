@@ -16,7 +16,7 @@ export const TRACKS = [
     width: 96,
     theme: 'coast',
     laps: 3,
-    cornerNames: ['Lighthouse Bend', 'The Esses', 'Cliff Hairpin', 'Gullwing', 'Harbour Chicane'],
+    cornerNames: ['Lighthouse Bend', 'The Esses', 'Cliff Hairpin', 'Gullwing', 'Harbour Chicane', 'Breakwater Sweep', 'Gull Rock', 'Tidepool Turn'],
     points: [
       [430, 1580], [920, 1610], [1420, 1560], [1760, 1380], [1870, 1030],
       [1660, 790], [1860, 540], [1760, 290], [1410, 205], [1110, 340],
@@ -30,7 +30,7 @@ export const TRACKS = [
     width: 88,
     theme: 'alpine',
     laps: 3,
-    cornerNames: ['Pinewood', 'Summit Hairpin', 'The Crossing', 'Avalanche', 'Chalet Turn'],
+    cornerNames: ['Pinewood', 'Summit Hairpin', 'The Crossing', 'Avalanche', 'Chalet Turn', 'Glacier Kink', 'Larchwood'],
     points: [
       [1150, 950], [720, 1210], [360, 1110], [300, 700], [590, 395],
       [1005, 450], [1150, 950], [1590, 1210], [1940, 1060], [1995, 610],
@@ -44,11 +44,25 @@ export const TRACKS = [
     width: 80,
     theme: 'harbour',
     laps: 3,
-    cornerNames: ['Customs Corner', 'Crane Kink', 'Warehouse Hairpin', 'Floodlit Bend', 'Dockyard Chicane'],
+    cornerNames: ['Customs Corner', 'Crane Kink', 'Warehouse Hairpin', 'Floodlit Bend', 'Dockyard Chicane', 'Tidegate'],
     points: [
       [450, 1500], [1100, 1525], [1700, 1500], [1905, 1200], [1850, 800],
       [2000, 500], [1700, 300], [1100, 280], [600, 300], [380, 600],
       [420, 1000], [350, 1300],
+    ],
+  },
+  {
+    id: 'saltmarsh',
+    name: 'Saltmarsh Causeway',
+    tagline: 'Dusk causeway — long braking zones, two hairpins over the marsh',
+    width: 92,
+    theme: 'coast',
+    laps: 3,
+    cornerNames: ['Causeway Gate', 'Saltmarsh Sweep', 'Lowtide Hairpin', 'Reedbed Chicane', 'Breakwater', 'Heron Bend', 'Mudflat Kink'],
+    points: [
+      [400, 1500], [1000, 1560], [1600, 1500], [1820, 1200], [1500, 950],
+      [1750, 650], [1500, 350], [1000, 300], [650, 520], [900, 800],
+      [600, 1050], [350, 1250],
     ],
   },
 ];
@@ -172,10 +186,10 @@ export function buildTrack(def) {
 
   // Grid slots: two staggered columns behind the start line.
   const grid = [];
-  for (let slot = 0; slot < 8; slot++) {
-    const back = 4 + Math.floor(slot / 2) * 4;
+  for (let slot = 0; slot < 10; slot++) {
+    const back = 5 + Math.floor(slot / 2) * 6;
     const s = samples[(m - back) % m];
-    const side = slot % 2 === 0 ? -0.42 : 0.42;
+    const side = slot % 2 === 0 ? -0.46 : 0.46;
     grid.push({ x: s.x + s.nx * halfW * side, y: s.y + s.ny * halfW * side, angle: s.angle, idx: (m - back) % m });
   }
 
