@@ -176,20 +176,22 @@ export function stageShot(ctx, W, H, shot) {
     return;
   }
 
-  // Cover: Serpent Coast lap two at Gull Rock — a braking duel. The
-  // player dives inside past the 100 board, brakes glowing, skid marks
-  // arcing to the apex cone, the LATE BRAKE chip pricing the gain while
-  // the leader escapes ahead and the pack crowds in behind.
+  // Cover: Serpent Coast lap two on the coastal esses — the braking
+  // duel staged where the circuit hugs the beach, so the frame holds
+  // the place and the mechanic at once. The player dives inside past
+  // the 100 board still in the draft, brakes lit, skid marks arcing
+  // to the apex cone, both priced chips live while the leader escapes
+  // ahead and the pack crowds in behind.
   race.phase = 'racing';
   race.time = 74;
-  const apex = track.corners.reduce((a, c) => (Math.abs(c.curve) > Math.abs(a.curve) && c.idx > 150 ? c : a), track.corners[0]);
-  const base = apex.idx - 11;
+  const apex = track.corners[1] || track.corners[0];
+  const base = apex.idx - 14;
   const inside = apex.curve > 0 ? 1 : -1;
-  placeCar(player, track, base, inside * 17, 252);
-  placeCar(rivals[0], track, base + 4, -inside * 15, 256); // the duel rival, outside
-  placeCar(rivals[1], track, base + 21, -inside * 6, 262); // leader, escaping
+  placeCar(player, track, base, inside * 15, 292);
+  placeCar(rivals[0], track, base + 5, -inside * 13, 288); // duel rival, outside
+  placeCar(rivals[1], track, base + 18, -inside * 6, 294); // leader, escaping
   rivals.slice(2).forEach((car, i) => {
-    placeCar(car, track, base - 9 - i * 7, (i % 3 - 1) * 16, 246 - i * 4);
+    placeCar(car, track, base - 7 - i * 6, (i % 3 - 1) * 15, 284 - i * 4);
   });
   race.cars.forEach((car, i) => {
     car.lap = 2;
@@ -203,8 +205,10 @@ export function stageShot(ctx, W, H, shot) {
   race.messages = [];
   for (let k = 0; k < 16; k++) race.update(dt, IDLE);
   race.messages = [];
-  // Freeze mid-duel: brakes lit, car yawed toward the apex, skid arc
-  // painted from the 100 board to the cone, smoke off the rear tires.
+  // Freeze mid-duel: still in the draft cone, brakes lit, car yawed
+  // toward the apex, skid arc painted from the 100 board to the cone,
+  // smoke off the rear tires, exhaust flaming.
+  player.slipstream = true;
   player.brakeDuel = true;
   player.drifting = true;
   player.lastInput = { steer: inside * 0.6, throttle: 0, brake: 1, handbrake: false };
@@ -214,8 +218,8 @@ export function stageShot(ctx, W, H, shot) {
   const px = player.x, py = player.y, ph = player.heading;
   for (let k = 0; k < 16; k++) {
     const s = sampleAt(track, base - 7 + k);
-    player.x = s.x + s.nx * inside * 17;
-    player.y = s.y + s.ny * inside * 17;
+    player.x = s.x + s.nx * inside * 15;
+    player.y = s.y + s.ny * inside * 15;
     player.heading = s.angle + inside * 0.16;
     race.particles.skidMark(player);
   }
@@ -225,9 +229,9 @@ export function stageShot(ctx, W, H, shot) {
     const by = player.y - Math.sin(player.heading) * player.def.len * 0.9 + (Math.random() - 0.5) * 14;
     race.particles.spawn(bx, by, -player.vx * 0.08, -player.vy * 0.08, 0.85, 9 + Math.random() * 8, 'rgba(235,238,242,', 'smoke');
   }
-  for (let k = 0; k < 5; k++) race.particles.exhaust(player);
+  for (let k = 0; k < 6; k++) race.particles.exhaust(player);
   race.updatePositions();
-  frameCamera(cam, player, 1.8, 30);
+  frameCamera(cam, player, 1.62, 34);
   renderRace(ctx, race, cam, 8.4);
   drawHud(ctx, race, W, H);
 }
