@@ -23,7 +23,7 @@ export class Camera {
     const k = Math.min(1, dt * 5.2);
     this.x += (tx - this.x) * k;
     this.y += (ty - this.y) * k;
-    const targetZoom = 1.12 - Math.min(0.3, car.speed / 1400);
+    const targetZoom = 1.58 - Math.min(0.34, car.speed / 1200);
     this.zoom += (targetZoom - this.zoom) * Math.min(1, dt * 2.2);
     if (car.scraping > 0.1) this.shake = Math.max(this.shake, 3.2);
     if (!car.onTrack && car.speed > 80) this.shake = Math.max(this.shake, 1.4);
@@ -558,17 +558,29 @@ function drawCars(ctx, race, cam, time) {
   const sorted = [...race.cars].sort((a, b) => a.y - b.y);
   for (const car of sorted) {
     if (!cam.visible(car.x, car.y, 120)) continue;
-    // Slipstream wake lines.
+    // Slipstream draft cone: a translucent wake the player can aim for,
+    // with streaks streaming past so the free speed reads in a still.
     if (car.slipstream) {
       ctx.save();
       ctx.translate(car.x, car.y);
       ctx.rotate(car.heading);
-      ctx.strokeStyle = 'rgba(170,220,255,0.55)';
-      ctx.lineWidth = 2;
-      for (const off of [-9, 0, 9]) {
+      const L2 = car.def.len * 0.92;
+      const cone = ctx.createLinearGradient(L2, 0, L2 + 120, 0);
+      cone.addColorStop(0, 'rgba(150,215,255,0.34)');
+      cone.addColorStop(1, 'rgba(150,215,255,0)');
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(L2, -car.def.wid * 0.9);
+      ctx.lineTo(L2 + 120, -car.def.wid * 1.9);
+      ctx.lineTo(L2 + 120, car.def.wid * 1.9);
+      ctx.lineTo(L2, car.def.wid * 0.9);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(190,230,255,0.85)';
+      ctx.lineWidth = 2.6;
+      for (const off of [-13, -5, 4, 12]) {
         ctx.beginPath();
-        ctx.moveTo(car.def.len * 0.5, off);
-        ctx.lineTo(car.def.len * 0.5 + 46 + Math.sin(time * 22 + off) * 6, off * 1.7);
+        ctx.moveTo(L2 + 6, off);
+        ctx.lineTo(L2 + 96 + Math.sin(time * 26 + off * 2) * 10, off * 1.8);
         ctx.stroke();
       }
       ctx.restore();
@@ -591,6 +603,7 @@ function drawCars(ctx, race, cam, time) {
     ctx.save();
     ctx.translate(car.x, car.y);
     ctx.rotate(car.heading);
+    ctx.scale(1.85, 1.85);
     drawCar(ctx, car.def, {
       braking: car.lastInput && car.lastInput.brake > 0.15,
       steer: car.steerVis,
@@ -603,23 +616,23 @@ function drawCars(ctx, race, cam, time) {
     if (car.isPlayer) {
       ctx.fillStyle = '#ffd75e';
       ctx.beginPath();
-      ctx.moveTo(car.x, car.y - car.def.wid - 16);
-      ctx.lineTo(car.x - 6, car.y - car.def.wid - 25);
-      ctx.lineTo(car.x + 6, car.y - car.def.wid - 25);
+      ctx.moveTo(car.x, car.y - car.def.wid * 1.85 - 18);
+      ctx.lineTo(car.x - 7, car.y - car.def.wid * 1.85 - 28);
+      ctx.lineTo(car.x + 7, car.y - car.def.wid * 1.85 - 28);
       ctx.closePath(); ctx.fill();
     } else if (cam.visible(car.x, car.y, 60)) {
       ctx.fillStyle = 'rgba(10,16,24,0.55)';
       const w = ctx.measureText(car.name).width + 8;
-      ctx.fillRect(car.x - w / 2, car.y - car.def.wid - 24, w, 13);
+      ctx.fillRect(car.x - w / 2, car.y - car.def.wid * 1.85 - 26, w, 14);
       ctx.fillStyle = '#eaf3ff';
-      ctx.fillText(car.name, car.x, car.y - car.def.wid - 14);
+      ctx.fillText(car.name, car.x, car.y - car.def.wid * 1.85 - 16);
     }
     // Pit service progress ring.
     if (car.pitting > 0) {
       ctx.strokeStyle = '#ffd75e';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(car.x, car.y, 24, -Math.PI / 2, -Math.PI / 2 + (1 - car.pitting / 2.2) * Math.PI * 2);
+      ctx.arc(car.x, car.y, 42, -Math.PI / 2, -Math.PI / 2 + (1 - car.pitting / 2.2) * Math.PI * 2);
       ctx.stroke();
     }
   }
@@ -644,17 +657,17 @@ function drawWeather(ctx, race, cam, time) {
   }
   // Speed streaks at the frame edges when the player is flying.
   const p = race.player;
-  if (p && p.speed > 255) {
-    ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.28, (p.speed - 255) / 300)})`;
+  if (p && p.speed > 215) {
+    ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.4, (p.speed - 215) / 260)})`;
     ctx.lineWidth = 2;
     const hw = cam.w / cam.zoom / 2, hh = cam.h / cam.zoom / 2;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 16; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const y = cam.y + ((i * 211 + time * 1400) % (hh * 2)) - hh;
       const x = cam.x + side * (hw - 30 - (i * 37) % 70);
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x - Math.cos(p.heading) * 34, y - Math.sin(p.heading) * 34);
+      ctx.lineTo(x - Math.cos(p.heading) * 52, y - Math.sin(p.heading) * 52);
       ctx.stroke();
     }
   }
