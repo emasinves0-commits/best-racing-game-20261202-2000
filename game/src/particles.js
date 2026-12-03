@@ -79,8 +79,8 @@ export class Particles {
     ctx.lineCap = 'round';
     for (const s of this.skids) {
       if (!cam.visible(s.x1, s.y1, 40)) continue;
-      ctx.strokeStyle = `rgba(18,18,22,${Math.min(0.5, s.life / 22 * 0.5)})`;
-      ctx.lineWidth = 3.4;
+      ctx.strokeStyle = `rgba(14,14,18,${Math.min(0.72, s.life / 22 * 0.72)})`;
+      ctx.lineWidth = 5.2;
       ctx.beginPath();
       ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2);
       ctx.stroke();
