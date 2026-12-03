@@ -190,6 +190,16 @@ function drawSpeedo(ctx, race, W, H) {
     ctx.textAlign = 'center';
     ctx.fillText(`DRAFT +${bonus} km/h`, x0 + 138, y0 - 21);
   }
+  // Braking duel: out-braking a rival into the apex, priced live.
+  if (player.brakeDuel) {
+    ctx.fillStyle = 'rgba(120,40,14,0.94)';
+    ctx.beginPath(); ctx.roundRect(x0 + 34, y0 - 34, 184, 26, 7); ctx.fill();
+    ctx.strokeStyle = '#ffb37a'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#ffe8d2';
+    ctx.font = '800 15px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('LATE BRAKE +0.4s', x0 + 126, y0 - 21);
+  }
   if (player.pitting > 0) {
     ctx.fillStyle = GOLD;
     ctx.font = '800 15px "Segoe UI", sans-serif';
