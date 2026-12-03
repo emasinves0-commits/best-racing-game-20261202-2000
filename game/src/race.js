@@ -12,7 +12,7 @@ import { makeCarState, stepCar, updateSlipstream, collideCars } from './physics.
 import { aiInput } from './ai.js';
 import { Particles } from './particles.js';
 
-export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
+export const POINTS = [12, 10, 8, 7, 6, 5, 4, 3, 2, 1];
 
 export class Race {
   constructor(trackDef, playerCarIdx, mode) {
@@ -37,7 +37,7 @@ export class Race {
     const playerSlot = mode === 'timeattack' ? 0 : 3;
     const rivalOrder = [...RIVALS];
     let rivalCursor = 0;
-    for (let slot = 0; slot < 8; slot++) {
+    for (let slot = 0; slot < 10; slot++) {
       if (mode === 'timeattack' && slot > 0) break;
       const g = this.track.grid[slot];
       let car;
