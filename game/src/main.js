@@ -3,7 +3,7 @@
 // State machine: menu → garage (car select) → track select (single/time
 // attack) → race → results → next cup race or standings. Behind the menus
 // an attract-mode race runs so the world is alive from the first frame.
-// With ?shot=cover|start|rain|garage the game renders one staged frame for
+// With ?shot=cover|start|rain|finish|garage the game renders one staged frame for
 // the entry screenshots instead of starting the loop.
 
 import { TRACKS, buildTrack } from './tracks.js';
