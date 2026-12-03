@@ -226,10 +226,12 @@ function drawTrack(ctx, race, cam, theme, time) {
     ctx.stroke();
   }
 
+  drawRacingLine(ctx, race, cam);
   drawPitLane(ctx, race, theme);
   drawStartLine(ctx, race);
   drawGrid(ctx, race);
   drawCornerSigns(ctx, race, cam);
+  drawBrakeBoards(ctx, race, cam);
 
   // Street walls for the harbour.
   if (race.track.def.theme === 'harbour') {
@@ -313,19 +315,84 @@ function drawStartLine(ctx, race) {
   ctx.save();
   ctx.translate(s.x, s.y);
   ctx.rotate(s.angle);
-  const cell = 9;
+  // A finish line that reads at a glance: three rows of big checks with a
+  // white frame, wide enough to survive screenshot downscaling.
+  const cell = 12;
   const cols = Math.floor(track.def.width / cell);
-  for (let r = 0; r < 2; r++) {
+  ctx.fillStyle = '#f4f4f4';
+  ctx.fillRect(-cell * 1.5 - 2, -halfW - 2, cell * 3 + 4, track.def.width + 4);
+  for (let r = 0; r < 3; r++) {
     for (let c = 0; c < cols; c++) {
-      ctx.fillStyle = (r + c) % 2 === 0 ? '#f4f4f4' : '#14161a';
-      ctx.fillRect(-cell + r * cell, -halfW + c * cell, cell, cell);
+      ctx.fillStyle = (r + c) % 2 === 0 ? '#f8f8f8' : '#14161a';
+      ctx.fillRect(-cell * 1.5 + r * cell, -halfW + c * cell, cell, cell);
     }
   }
-  // Start gantry posts.
-  ctx.fillStyle = '#20242c';
-  ctx.fillRect(-3, -halfW - 14, 6, 12);
-  ctx.fillRect(-3, halfW + 2, 6, 12);
   ctx.restore();
+}
+
+function drawBrakeBoards(ctx, race, cam) {
+  // Braking-zone boards before every real corner — 150 / 100 / 50 — so the
+  // "brake early" game is visible in a still frame, plus an orange apex
+  // cone on the inside kerb.
+  const track = race.track;
+  const m = track.samples.length;
+  const halfW = track.def.width / 2;
+  for (const c of track.corners) {
+    if (Math.abs(c.curve) < 0.0044) continue;
+    const outside = c.curve > 0 ? -1 : 1;
+    for (const [back, label] of [[15, '150'], [10, '100'], [5, '50']]) {
+      const s = track.samples[((c.idx - back) % m + m) % m];
+      if (!cam.visible(s.x, s.y, 160)) continue;
+      const x = s.x + s.nx * outside * (halfW + 13);
+      const y = s.y + s.ny * outside * (halfW + 13);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = '#20242c';
+      ctx.fillRect(-1.4, 4, 2.8, 9); // post
+      ctx.fillStyle = '#f4f1e8';
+      ctx.beginPath(); ctx.roundRect(-13, -9, 26, 15, 2.5); ctx.fill();
+      ctx.strokeStyle = '#14161a';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = '#14161a';
+      ctx.font = '800 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, -1);
+      ctx.restore();
+    }
+    // Apex cone on the inside kerb.
+    const s = track.samples[c.idx];
+    if (cam.visible(s.x, s.y, 160)) {
+      const inside = c.curve > 0 ? 1 : -1;
+      const x = s.x + s.nx * inside * (halfW - 4);
+      const y = s.y + s.ny * inside * (halfW - 4);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.beginPath(); ctx.ellipse(1.5, 3, 6, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8641e';
+      ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(4.6, 3.4); ctx.lineTo(-4.6, 3.4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f4f1e8';
+      ctx.fillRect(-3, -1.4, 6, 2.2);
+      ctx.restore();
+    }
+  }
+}
+
+function drawRacingLine(ctx, race, cam) {
+  // A dark rubbered-in racing line through the corners: the fast path,
+  // visible in a still.
+  const samples = race.track.samples;
+  ctx.strokeStyle = 'rgba(18,20,26,0.20)';
+  ctx.lineWidth = 11;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let i = 0; i <= samples.length; i += 2) {
+    const s = samples[i % samples.length];
+    if (i === 0) ctx.moveTo(s.lineX, s.lineY); else ctx.lineTo(s.lineX, s.lineY);
+  }
+  ctx.stroke();
+  void cam;
 }
 
 function drawGrid(ctx, race) {
@@ -374,44 +441,91 @@ function drawScenery(ctx, race, cam, theme, time) {
     drawProp(ctx, p, theme, time, race.track.def.theme);
     ctx.restore();
   }
-  // Grandstands with a bobbing crowd.
+  // Grandstands: tiered seating under a roof, crowd in rows — a built
+  // structure, not a confetti slab.
   for (const st of track.stands) {
-    if (!cam.visible(st.x, st.y, 170)) continue;
+    if (!cam.visible(st.x, st.y, 220)) continue;
     ctx.save();
     ctx.translate(st.x, st.y);
     ctx.rotate(st.angle);
-    ctx.fillStyle = '#2b3442';
-    ctx.fillRect(-64, -16, 128, 32);
-    ctx.fillStyle = '#3d4a5e';
-    ctx.fillRect(-64, -20, 128, 6);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(-86, -24, 176, 56);
+    // Stepped tiers.
+    const tiers = ['#46536a', '#3d4a5e', '#344154', '#2b3442'];
+    for (let r = 0; r < 4; r++) {
+      ctx.fillStyle = tiers[r];
+      ctx.fillRect(-84 + r * 3, -22 + r * 11, 168 - r * 6, 11);
+    }
+    // Crowd: heads in rows on each tier.
     const cols = ['#e8b23a', '#d84a3a', '#3fa7d6', '#f4f1e8', '#7c4dff', '#4caf7d'];
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 22; c++) {
-        const bob = Math.sin(time * 3.2 + st.seed + c * 1.7 + r * 2.3) * 1.6;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 26; c++) {
+        const bob = Math.sin(time * 3.2 + st.seed + c * 1.7 + r * 2.3) * 1.3;
         ctx.fillStyle = cols[(c * 3 + r * 7) % cols.length];
         ctx.beginPath();
-        ctx.arc(-58 + c * 5.4, -9 + r * 8 + bob, 2.1, 0, Math.PI * 2);
+        ctx.arc(-76 + c * 6 + (r % 2) * 3, -17 + r * 11 + bob, 2.3, 0, Math.PI * 2);
         ctx.fill();
       }
     }
+    // Roof on posts + banner strip.
+    ctx.fillStyle = '#20242c';
+    ctx.fillRect(-84, -30, 5, 10); ctx.fillRect(79, -30, 5, 10); ctx.fillRect(-2, -30, 5, 10);
+    ctx.fillStyle = '#d84a3a';
+    ctx.fillRect(-88, -36, 176, 7);
+    ctx.fillStyle = '#f4f1e8';
+    ctx.font = '800 6.5px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('TIDELOCK GP', 0, -32.4);
     ctx.restore();
   }
-  // Start gantry: posts either side, banner spanning the track.
+  // Start gantry: truss posts, a checkered banner and the start lamps
+  // hanging over the line itself.
   const s0 = track.samples[0];
-  if (cam.visible(s0.x, s0.y, 240)) {
+  if (cam.visible(s0.x, s0.y, 260)) {
     ctx.save();
     ctx.translate(s0.x, s0.y);
     ctx.rotate(s0.angle);
+    const halfW = track.def.width / 2;
     ctx.fillStyle = '#20242c';
-    ctx.fillRect(-3, -track.def.width / 2 - 16, 6, 14);
-    ctx.fillRect(-3, track.def.width / 2 + 2, 6, 14);
+    ctx.fillRect(-4, -halfW - 20, 8, 20);
+    ctx.fillRect(-4, halfW, 8, 20);
+    // Marshal post beside the line, checkered flag waving.
+    ctx.fillStyle = '#2b3442';
+    ctx.fillRect(12, -halfW - 30, 18, 12);
+    ctx.strokeStyle = '#dfe6ee';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, -halfW - 18); ctx.lineTo(16, -halfW - 34); ctx.stroke();
+    const wave = Math.sin(time * 6) * 2;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        ctx.fillStyle = (r + c) % 2 === 0 ? '#f4f4f4' : '#14161a';
+        ctx.fillRect(16 + c * 4.4, -halfW - 34 + r * 3.6 + (c === 3 ? wave * 0.4 : 0), 4.4, 3.6);
+      }
+    }
+    ctx.translate(17, 0); // banner hangs just past the checker line
     ctx.rotate(Math.PI / 2);
+    const bw = track.def.width + 40;
     ctx.fillStyle = '#141a22';
-    ctx.fillRect(-track.def.width / 2 - 16, -8, track.def.width + 32, 16);
+    ctx.fillRect(-bw / 2, -11, bw, 22);
+    // Checkered strip along the banner top.
+    for (let c = 0; c < Math.floor(bw / 8); c++) {
+      ctx.fillStyle = c % 2 === 0 ? '#f4f4f4' : '#14161a';
+      ctx.fillRect(-bw / 2 + c * 8, -11, 8, 5);
+    }
     ctx.fillStyle = '#ffd75e';
-    ctx.font = '800 12px "Segoe UI", sans-serif';
+    ctx.font = '800 13px "Segoe UI", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('TIDELOCK GP', 0, 0);
+    ctx.fillText('TIDELOCK GP', 0, 3.4);
+    // Start lamps under the banner, lit per the countdown state.
+    const lit = race.phase === 'countdown' ? race.lights : 0;
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i < lit ? '#ff4030' : '#3a414d';
+      ctx.beginPath(); ctx.arc(-26 + i * 13, 16, 4.6, 0, Math.PI * 2); ctx.fill();
+      if (i < lit) {
+        ctx.fillStyle = 'rgba(255,64,48,0.25)';
+        ctx.beginPath(); ctx.arc(-26 + i * 13, 16, 8.4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
     ctx.restore();
   }
 }
@@ -419,12 +533,17 @@ function drawScenery(ctx, race, cam, theme, time) {
 function drawProp(ctx, p, theme, time, themeName) {
   switch (p.kind) {
     case 'tree': {
-      ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      ctx.beginPath(); ctx.ellipse(3, 4, 16, 12, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#3e7d44';
+      ctx.fillStyle = 'rgba(0,0,0,0.20)';
+      ctx.beginPath(); ctx.ellipse(4, 5, 17, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5a4630';
+      ctx.fillRect(-1.6, 2, 3.2, 7); // trunk
+      ctx.fillStyle = '#356b3b';
       ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#4c9953';
-      ctx.beginPath(); ctx.arc(-4, -4, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3e7d44';
+      ctx.beginPath(); ctx.arc(-6, -5, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(6, -3, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#55a85e';
+      ctx.beginPath(); ctx.arc(-3, -7, 6.4, 0, Math.PI * 2); ctx.fill();
       break;
     }
     case 'pine': {
@@ -448,11 +567,24 @@ function drawProp(ctx, p, theme, time, themeName) {
       break;
     }
     case 'umbrella': {
+      // Striped beach umbrella on a pole, with a towel beside it.
       const cols = ['#d84a3a', '#3fa7d6', '#e8b23a'];
-      ctx.fillStyle = cols[Math.floor(p.v * 3) % 3];
-      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.65)';
-      ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+      const base = cols[Math.floor(p.v * 3) % 3];
+      ctx.fillStyle = 'rgba(0,0,0,0.16)';
+      ctx.beginPath(); ctx.ellipse(3, 4, 12, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f4f1e8';
+      ctx.fillRect(6, 5, 13, 6); // towel
+      ctx.fillStyle = base;
+      ctx.fillRect(6, 7.4, 13, 1.6);
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = i % 2 === 0 ? base : '#f4f1e8';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 11.5, (i / 6) * Math.PI * 2, ((i + 1) / 6) * Math.PI * 2);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = '#8d8578';
+      ctx.beginPath(); ctx.arc(0, 0, 1.6, 0, Math.PI * 2); ctx.fill();
       break;
     }
     case 'boat': {
@@ -564,23 +696,23 @@ function drawCars(ctx, race, cam, time) {
       ctx.save();
       ctx.translate(car.x, car.y);
       ctx.rotate(car.heading);
-      const L2 = car.def.len * 0.92;
-      const cone = ctx.createLinearGradient(L2, 0, L2 + 120, 0);
-      cone.addColorStop(0, 'rgba(150,215,255,0.34)');
+      const L2 = car.def.len * 1.18;
+      const cone = ctx.createLinearGradient(L2, 0, L2 + 150, 0);
+      cone.addColorStop(0, 'rgba(150,215,255,0.36)');
       cone.addColorStop(1, 'rgba(150,215,255,0)');
       ctx.fillStyle = cone;
       ctx.beginPath();
-      ctx.moveTo(L2, -car.def.wid * 0.9);
-      ctx.lineTo(L2 + 120, -car.def.wid * 1.9);
-      ctx.lineTo(L2 + 120, car.def.wid * 1.9);
-      ctx.lineTo(L2, car.def.wid * 0.9);
+      ctx.moveTo(L2, -car.def.wid * 1.15);
+      ctx.lineTo(L2 + 150, -car.def.wid * 2.4);
+      ctx.lineTo(L2 + 150, car.def.wid * 2.4);
+      ctx.lineTo(L2, car.def.wid * 1.15);
       ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(190,230,255,0.85)';
-      ctx.lineWidth = 2.6;
-      for (const off of [-13, -5, 4, 12]) {
+      ctx.strokeStyle = 'rgba(190,230,255,0.9)';
+      ctx.lineWidth = 3;
+      for (const off of [-16, -6, 5, 15]) {
         ctx.beginPath();
-        ctx.moveTo(L2 + 6, off);
-        ctx.lineTo(L2 + 96 + Math.sin(time * 26 + off * 2) * 10, off * 1.8);
+        ctx.moveTo(L2 + 8, off);
+        ctx.lineTo(L2 + 122 + Math.sin(time * 26 + off * 2) * 12, off * 1.9);
         ctx.stroke();
       }
       ctx.restore();
@@ -595,44 +727,63 @@ function drawCars(ctx, race, cam, time) {
       beam.addColorStop(1, 'rgba(255,240,190,0)');
       ctx.fillStyle = beam;
       ctx.beginPath();
-      ctx.moveTo(car.def.len * 0.45, -5);
-      ctx.lineTo(150, -30); ctx.lineTo(150, 30); ctx.lineTo(car.def.len * 0.45, 5);
+      ctx.moveTo(car.def.len * 1.1, -6);
+      ctx.lineTo(170, -34); ctx.lineTo(170, 34); ctx.lineTo(car.def.len * 1.1, 6);
       ctx.closePath(); ctx.fill();
       ctx.restore();
+    }
+    // Motion ghost: two fading copies trailing the player's fast car so
+    // speed reads in a still frame.
+    if (car.isPlayer && car.speed > 200) {
+      for (const [back, alpha] of [[26, 0.15], [50, 0.07]]) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(car.x - Math.cos(car.heading) * back, car.y - Math.sin(car.heading) * back);
+        ctx.rotate(car.heading);
+        ctx.scale(2.15, 2.15);
+        drawCar(ctx, car.def, { number: 0 });
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
     }
     ctx.save();
     ctx.translate(car.x, car.y);
     ctx.rotate(car.heading);
-    ctx.scale(1.85, 1.85);
+    ctx.scale(2.15, 2.15);
     drawCar(ctx, car.def, {
       braking: car.lastInput && car.lastInput.brake > 0.15,
       steer: car.steerVis,
       number: car.number,
     });
     ctx.restore();
-    // Player marker + name tags.
+    // Player marker + name tags, hugging each car so tags never drift
+    // onto a neighbour.
     ctx.font = '700 11px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    if (car.isPlayer) {
+    const tagY = car.y - car.def.wid * 1.08 - 14;
+    if (race.phase === 'countdown' && !car.isPlayer) {
+      // On the grid the tower names everyone; floating tags would only
+      // collide with the row ahead.
+    } else if (car.isPlayer) {
       ctx.fillStyle = '#ffd75e';
       ctx.beginPath();
-      ctx.moveTo(car.x, car.y - car.def.wid * 1.85 - 18);
-      ctx.lineTo(car.x - 7, car.y - car.def.wid * 1.85 - 28);
-      ctx.lineTo(car.x + 7, car.y - car.def.wid * 1.85 - 28);
+      ctx.moveTo(car.x, tagY + 6);
+      ctx.lineTo(car.x - 7, tagY - 4);
+      ctx.lineTo(car.x + 7, tagY - 4);
       ctx.closePath(); ctx.fill();
     } else if (cam.visible(car.x, car.y, 60)) {
       ctx.fillStyle = 'rgba(10,16,24,0.55)';
       const w = ctx.measureText(car.name).width + 8;
-      ctx.fillRect(car.x - w / 2, car.y - car.def.wid * 1.85 - 26, w, 14);
+      ctx.fillRect(car.x - w / 2, tagY - 7, w, 14);
       ctx.fillStyle = '#eaf3ff';
-      ctx.fillText(car.name, car.x, car.y - car.def.wid * 1.85 - 16);
+      ctx.fillText(car.name, car.x, tagY + 3);
     }
     // Pit service progress ring.
     if (car.pitting > 0) {
       ctx.strokeStyle = '#ffd75e';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(car.x, car.y, 42, -Math.PI / 2, -Math.PI / 2 + (1 - car.pitting / 2.2) * Math.PI * 2);
+      ctx.arc(car.x, car.y, 54, -Math.PI / 2, -Math.PI / 2 + (1 - car.pitting / 2.2) * Math.PI * 2);
       ctx.stroke();
     }
   }
@@ -657,17 +808,17 @@ function drawWeather(ctx, race, cam, time) {
   }
   // Speed streaks at the frame edges when the player is flying.
   const p = race.player;
-  if (p && p.speed > 215) {
-    ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.4, (p.speed - 215) / 260)})`;
-    ctx.lineWidth = 2;
+  if (p && p.speed > 180) {
+    ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.5, (p.speed - 180) / 220)})`;
+    ctx.lineWidth = 2.2;
     const hw = cam.w / cam.zoom / 2, hh = cam.h / cam.zoom / 2;
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 22; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const y = cam.y + ((i * 211 + time * 1400) % (hh * 2)) - hh;
-      const x = cam.x + side * (hw - 30 - (i * 37) % 70);
+      const x = cam.x + side * (hw - 26 - (i * 37) % 80);
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x - Math.cos(p.heading) * 52, y - Math.sin(p.heading) * 52);
+      ctx.lineTo(x - Math.cos(p.heading) * 74, y - Math.sin(p.heading) * 74);
       ctx.stroke();
     }
   }
