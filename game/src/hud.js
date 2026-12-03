@@ -57,6 +57,7 @@ export function drawHud(ctx, race, W, H) {
   if (race.mode !== 'timeattack') drawTower(ctx, race);
   drawLapTimes(ctx, race, H);
   drawSpeedo(ctx, race, W, H);
+  drawPitBanner(ctx, race, W);
   drawCountdown(ctx, race, W);
   drawMessages(ctx, race, W, H);
   drawWrongWay(ctx, race, W, H);
@@ -180,10 +181,14 @@ function drawSpeedo(ctx, race, W, H) {
   ctx.fillStyle = TEXT;
   ctx.fillText(`${Math.round(wearFrac * 100)}%`, x0 + 166, y0 + 84);
   if (player.slipstream) {
-    ctx.fillStyle = '#8fd0ff';
-    ctx.font = '800 13px "Segoe UI", sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('SLIPSTREAM!', x0 + 204, y0 + 18);
+    const bonus = Math.max(6, Math.round(kmh * 0.18));
+    ctx.fillStyle = 'rgba(24,80,130,0.92)';
+    ctx.beginPath(); ctx.roundRect(x0 + 58, y0 - 34, 160, 26, 7); ctx.fill();
+    ctx.strokeStyle = '#8fd0ff'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#dff2ff';
+    ctx.font = '800 15px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`DRAFT +${bonus} km/h`, x0 + 138, y0 - 21);
   }
   if (player.pitting > 0) {
     ctx.fillStyle = GOLD;
@@ -196,6 +201,24 @@ function drawSpeedo(ctx, race, W, H) {
     ctx.textAlign = 'center';
     ctx.fillText('PIT ARMED — ENTER LANE', x0 + 109, y0 + 18);
   }
+}
+
+// The pit decision, priced in the frame: worn tires cost grip every corner,
+// fresh rubber costs about fourteen seconds in the lane. The banner makes
+// the trade-off a choice the player reads, not a number they hunt for.
+function drawPitBanner(ctx, race, W) {
+  const player = race.player;
+  if (race.phase !== 'racing' || race.mode === 'timeattack') return;
+  if (player.wear < 0.55 || player.lap >= race.laps || player.pitting > 0) return;
+  const left = Math.round((1 - player.wear) * 100);
+  const w = 430, x = W / 2 - w / 2, y = 80;
+  ctx.fillStyle = 'rgba(66,42,6,0.88)';
+  ctx.beginPath(); ctx.roundRect(x, y, w, 34, 8); ctx.fill();
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.fillStyle = '#ffe9b0';
+  ctx.font = '800 16px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`TIRES ${left}% — PIT NOW? fresh rubber, −14s  [P]`, W / 2, y + 18);
 }
 
 function drawCountdown(ctx, race, W) {
