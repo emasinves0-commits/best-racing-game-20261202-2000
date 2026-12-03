@@ -1,12 +1,14 @@
-# TIDELOCK GP — 3 circuits, 4 cars, 8 racers, pit-stop strategy & mid-race rain
+# TIDELOCK GP — draft rivals for free speed, burn tires for grip, pay 14s in the pits · 3 circuits, 15 named corners, 4 cars, 8 racers, 9 cup laps, rain & snow
 
 [![Make the best racing game](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=badge&utm_medium=repo&utm_campaign=best-racing-game-20261202-2000)
 [![Rank](https://make.fun/badge/best-racing-game-20261202-2000/emasinves0-commits/best-racing-game-20261202-2000/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=badge&utm_medium=repo&utm_campaign=best-racing-game-20261202-2000)
 [![Reward](https://make.fun/badge/best-racing-game-20261202-2000/emasinves0-commits/best-racing-game-20261202-2000/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=badge&utm_medium=repo&utm_campaign=best-racing-game-20261202-2000)
 
 A complete top-down racing game that runs offline in a desktop browser.
-Race seven named rivals over three circuits, manage your tires, slipstream
-past traffic, and survive the rain that arrives on lap two at Harbourlight.
+Tuck into a rival's draft cone for free speed, burn your tires for grip
+through the esses, then decide: nurse worn rubber to the flag, or pay
+about fourteen seconds in the pit lane for a fresh set. Seven named
+rivals, three circuits, rain on lap two at Harbourlight.
 
 ## Play
 
@@ -34,9 +36,11 @@ P pit stop · Esc pause · M mute. Touch buttons appear on coarse pointers.
   (VEX is ruthless, MIRA is metronomic, DUKE will barge), racing-line
   driving, overtaking, defending, car-following and their own pit stops.
   A gentle rubber-band keeps the field in touch to the flag.
-- **Race craft** — brake early for hairpins, drift with the handbrake,
-  tuck into a slipstream for free speed, watch tire wear fade your
-  grip, and trade ~14 seconds in the pit lane for fresh rubber.
+- **Race craft, priced in the frame** — brake early for hairpins, drift
+  with the handbrake, and tuck into the visible draft cone behind a
+  rival: the HUD prices the tow live (DRAFT +18 km/h). Sliding burns
+  rubber, worn tires fade your grip, and when they drop under 45% the
+  pit banner prices the trade — fresh rubber for ~14 seconds.
 - **Modes** — Championship Cup (3 races, points 10-8-6-5-4-3-2-1),
   Single Race, and Time Attack against a ghost of your best lap.
 - **Race presentation** — countdown lights, grid slots, corner name
