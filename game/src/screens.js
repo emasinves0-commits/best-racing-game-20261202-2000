@@ -52,7 +52,7 @@ function button(ctx, buttons, id, x, y, w, h, label, sub, active) {
 
 export function drawMenu(ctx, W, H, state) {
   shadePanel(ctx, W, H, 0.55);
-  title(ctx, W, 150, 'TIDELOCK GP', '3 circuits · 4 cars · 8 racers · pit stops & mid-race rain');
+  title(ctx, W, 150, 'TIDELOCK GP', '4 circuits · 4 cars · 10 racers · brake duels, pit stops & mid-race rain');
   const buttons = [];
   const bw = 340, bh = 64, x = W / 2 - bw / 2;
   button(ctx, buttons, 'cup', x, 250, bw, bh, 'CHAMPIONSHIP CUP', '3 races · points 10-8-6-5-4-3-2-1', state.hover === 'cup');
