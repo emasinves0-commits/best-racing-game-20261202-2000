@@ -75,7 +75,8 @@ export function stageShot(ctx, W, H, shot) {
   const rivals = race.cars.filter((c) => !c.isPlayer);
 
   if (shot === 'start') {
-    // Cup race one, the grid under three reds: P4 of 8, tires at 100%.
+    // Cup race one, the ten-car grid under three reds: P4 of 10, tires
+    // at 100%, framed tight on the gantry and the checker line.
     race.phase = 'countdown';
     race.countT = 1.9;
     race.lights = 3;
@@ -83,11 +84,11 @@ export function stageShot(ctx, W, H, shot) {
     race.messages = [];
     race.update(dt, IDLE);
     race.updatePositions();
-    const g = track.grid[3];
+    const g = track.grid[4];
     const s0 = track.samples[0];
-    cam.x = (g.x + s0.x) / 2;
+    cam.x = (g.x + s0.x) / 2 + 30;
     cam.y = (g.y + s0.y) / 2;
-    cam.zoom = 1.52;
+    cam.zoom = 1.6;
     renderRace(ctx, race, cam, 4.2);
     drawHud(ctx, race, W, H);
     return;
@@ -102,9 +103,9 @@ export function stageShot(ctx, W, H, shot) {
     race.env.rainTarget = 1;
     const base = 150;
     placeCar(player, track, base, 0, 212);
-    placeCar(rivals[0], track, base + 9, -10, 218);
+    placeCar(rivals[0], track, base + 10, -10, 218);
     rivals.slice(1).forEach((car, i) => {
-      placeCar(car, track, base - 7 - i * 6, (i % 3 - 1) * 16, 206 - i * 5);
+      placeCar(car, track, base - 9 - i * 8, (i % 3 - 1) * 16, 206 - i * 5);
     });
     race.cars.forEach((car, i) => {
       car.lap = 2;
@@ -122,7 +123,7 @@ export function stageShot(ctx, W, H, shot) {
     race.messages[0].ttl = 2.3;
     player.wear = 0.66;
     race.updatePositions();
-    frameCamera(cam, player, 1.5);
+    frameCamera(cam, player, 2.0, 12);
     renderRace(ctx, race, cam, 12.7);
     drawHud(ctx, race, W, H);
     return;
@@ -135,7 +136,7 @@ export function stageShot(ctx, W, H, shot) {
     race.time = 143;
     race.env.rain = 0.55;
     race.env.rainTarget = 0.55;
-    placeCar(player, track, 3, 0, 238);
+    placeCar(player, track, 1, 0, 238); // nose on the checker line
     rivals.forEach((car, i) => {
       placeCar(car, track, N - 10 - i * 7, (i % 3 - 1) * 15, 224 - i * 4);
       car.lap = 3;
@@ -158,33 +159,37 @@ export function stageShot(ctx, W, H, shot) {
     race.pushMessage('P1 — WINNER!', 3.2, 'The pit stop paid off · final lap 47.82');
     race.messages[0].ttl = 3.0;
     race.updatePositions();
-    // Gold sparks over the line: a finish that reads without sound.
-    for (let k = 0; k < 26; k++) {
+    // Confetti over the line: a finish that reads without sound.
+    const confetti = ['rgba(255,205,80,', 'rgba(232,75,58,', 'rgba(63,167,214,', 'rgba(76,175,125,', 'rgba(244,241,232,'];
+    for (let k = 0; k < 46; k++) {
       const a = Math.random() * Math.PI * 2;
-      const sp = 40 + Math.random() * 150;
+      const sp = 40 + Math.random() * 170;
       race.particles.spawn(
-        player.x + (Math.random() - 0.5) * 90, player.y + (Math.random() - 0.5) * 60,
+        player.x + (Math.random() - 0.5) * 110, player.y + (Math.random() - 0.5) * 70,
         Math.cos(a) * sp, Math.sin(a) * sp - 30,
-        0.5 + Math.random() * 0.5, 2.6, 'rgba(255,205,80,', 'spark',
+        0.5 + Math.random() * 0.6, 3.1, confetti[k % confetti.length], 'spark',
       );
     }
-    frameCamera(cam, player, 1.58, 30);
+    frameCamera(cam, player, 2.15, 8);
     renderRace(ctx, race, cam, 15.9);
     drawHud(ctx, race, W, H);
     return;
   }
 
-  // Cover: Serpent Coast lap two, P3 — tucked into a rival's draft cone
-  // through the esses, free speed on the readout, pack close behind.
+  // Cover: Serpent Coast lap two at Gull Rock — a braking duel. The
+  // player dives inside past the 100 board, brakes glowing, skid marks
+  // arcing to the apex cone, the LATE BRAKE chip pricing the gain while
+  // the leader escapes ahead and the pack crowds in behind.
   race.phase = 'racing';
   race.time = 74;
-  const corner = track.corners[1] ? track.corners[1].idx : 120;
-  const base = corner - 26;
-  placeCar(player, track, base, 2, 286);
-  placeCar(rivals[0], track, base + 4, 0, 282); // the draft target
-  placeCar(rivals[1], track, base + 15, -14, 288);
+  const apex = track.corners.reduce((a, c) => (Math.abs(c.curve) > Math.abs(a.curve) && c.idx > 150 ? c : a), track.corners[0]);
+  const base = apex.idx - 11;
+  const inside = apex.curve > 0 ? 1 : -1;
+  placeCar(player, track, base, inside * 17, 252);
+  placeCar(rivals[0], track, base + 4, -inside * 15, 256); // the duel rival, outside
+  placeCar(rivals[1], track, base + 21, -inside * 6, 262); // leader, escaping
   rivals.slice(2).forEach((car, i) => {
-    placeCar(car, track, base - 6 - i * 6, (i % 3 - 1) * 15, 278 - i * 4);
+    placeCar(car, track, base - 9 - i * 7, (i % 3 - 1) * 16, 246 - i * 4);
   });
   race.cars.forEach((car, i) => {
     car.lap = 2;
@@ -196,19 +201,33 @@ export function stageShot(ctx, W, H, shot) {
   player.bestLap = 36.94;
   player.lastLap = 37.58;
   race.messages = [];
-  for (let k = 0; k < 12; k++) race.update(dt, IDLE);
+  for (let k = 0; k < 16; k++) race.update(dt, IDLE);
   race.messages = [];
-  // Freeze mid-draft: cone lit, exhaust flaming, light drift smoke.
-  player.slipstream = true;
+  // Freeze mid-duel: brakes lit, car yawed toward the apex, skid arc
+  // painted from the 100 board to the cone, smoke off the rear tires.
+  player.brakeDuel = true;
   player.drifting = true;
-  for (let k = 0; k < 14; k++) {
-    const bx = player.x - Math.cos(player.heading) * player.def.len * 0.4 + (Math.random() - 0.5) * 12;
-    const by = player.y - Math.sin(player.heading) * player.def.len * 0.4 + (Math.random() - 0.5) * 12;
-    race.particles.spawn(bx, by, -player.vx * 0.1, -player.vy * 0.1, 0.8, 8 + Math.random() * 7, 'rgba(235,238,242,', 'smoke');
+  player.lastInput = { steer: inside * 0.6, throttle: 0, brake: 1, handbrake: false };
+  rivals[0].lastInput = { steer: inside * 0.3, throttle: 0, brake: 1, handbrake: false };
+  player.heading += inside * 0.16;
+  player.steerVis = inside * 0.4;
+  const px = player.x, py = player.y, ph = player.heading;
+  for (let k = 0; k < 16; k++) {
+    const s = sampleAt(track, base - 7 + k);
+    player.x = s.x + s.nx * inside * 17;
+    player.y = s.y + s.ny * inside * 17;
+    player.heading = s.angle + inside * 0.16;
+    race.particles.skidMark(player);
   }
-  for (let k = 0; k < 6; k++) race.particles.exhaust(player);
+  player.x = px; player.y = py; player.heading = ph;
+  for (let k = 0; k < 16; k++) {
+    const bx = player.x - Math.cos(player.heading) * player.def.len * 0.9 + (Math.random() - 0.5) * 14;
+    const by = player.y - Math.sin(player.heading) * player.def.len * 0.9 + (Math.random() - 0.5) * 14;
+    race.particles.spawn(bx, by, -player.vx * 0.08, -player.vy * 0.08, 0.85, 9 + Math.random() * 8, 'rgba(235,238,242,', 'smoke');
+  }
+  for (let k = 0; k < 5; k++) race.particles.exhaust(player);
   race.updatePositions();
-  frameCamera(cam, player, 1.6, 34);
+  frameCamera(cam, player, 1.8, 30);
   renderRace(ctx, race, cam, 8.4);
   drawHud(ctx, race, W, H);
 }
